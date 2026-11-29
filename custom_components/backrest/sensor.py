@@ -21,7 +21,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import BackrestCoordinator, BackrestPlanData, BackrestRepoData
-from .entity import BackrestEntity, plan_device_info, repo_device_info
+from .entity import BackrestEntity, async_plan_device_info, repo_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -171,8 +171,8 @@ async def async_setup_entry(
     entities: list[SensorEntity] = []
 
     for plan_id, plan_data in coordinator.data.plans.items():
-        device = plan_device_info(
-            entry.entry_id, plan_id, plan_data.plan_name,
+        device = async_plan_device_info(
+            hass, entry.entry_id, plan_id, plan_data.plan_name,
             plan_data.repo_id, base_url,
         )
         for description in PLAN_SENSOR_DESCRIPTIONS:
@@ -180,8 +180,8 @@ async def async_setup_entry(
                 BackrestPlanSensor(coordinator, description, plan_id, device)
             )
 
-    for repo_id, repo_data in coordinator.data.repos.items():
-        device = repo_device_info(entry.entry_id, repo_id, repo_data.repo_uri, base_url)
+    for repo_id in coordinator.data.repos:
+        device = repo_device_info(entry.entry_id, repo_id, base_url)
         for description in REPO_SENSOR_DESCRIPTIONS:
             entities.append(
                 BackrestRepoSensor(coordinator, description, repo_id, device)

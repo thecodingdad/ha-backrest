@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import BackrestCoordinator
-from .entity import BackrestEntity, plan_device_info
+from .entity import BackrestEntity, async_plan_device_info
 
 PLAN_BINARY_SENSOR_DESCRIPTIONS: tuple[BinarySensorEntityDescription, ...] = (
     BinarySensorEntityDescription(
@@ -38,8 +38,8 @@ async def async_setup_entry(
     entities: list[BinarySensorEntity] = []
 
     for plan_id, plan_data in coordinator.data.plans.items():
-        device = plan_device_info(
-            entry.entry_id, plan_id, plan_data.plan_name,
+        device = async_plan_device_info(
+            hass, entry.entry_id, plan_id, plan_data.plan_name,
             plan_data.repo_id, base_url,
         )
         for description in PLAN_BINARY_SENSOR_DESCRIPTIONS:
