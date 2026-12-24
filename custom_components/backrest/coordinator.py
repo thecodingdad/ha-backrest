@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import BackrestApiClient, BackrestAuthError, BackrestConnectionError
 from .const import (
@@ -130,8 +131,14 @@ class BackrestCoordinator(DataUpdateCoordinator[BackrestData]):
             next_backup: datetime | None = None
             if cron_expr:
                 try:
-                    cron = croniter(cron_expr, datetime.now(tz=timezone.utc))
-                    next_backup = cron.get_next(datetime).replace(tzinfo=timezone.utc)
+                    # Backrest evaluates cron in its local time unless the plan uses
+                    # the UTC clock. Assume it shares Home Assistant's time zone.
+                    now = (
+                        dt_util.utcnow()
+                        if schedule.get("clock") == "CLOCK_UTC"
+                        else dt_util.now()
+                    )
+                    next_backup = croniter(cron_expr, now).get_next(datetime)
                 except (ValueError, KeyError):
                     _LOGGER.debug("Cannot parse cron expression: %s", cron_expr)
 
