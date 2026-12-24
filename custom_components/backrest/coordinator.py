@@ -181,8 +181,14 @@ class BackrestCoordinator(DataUpdateCoordinator[BackrestData]):
             if status == STATUS_INPROGRESS:
                 plan_data.is_running = True
 
-            # Extract last completed backup info (first completed op per plan)
-            if plan_id not in seen_plans and op_backup and status in STATUS_MAP:
+            # Extract last completed backup info (first completed op per plan).
+            # A backup that fails before restic starts (e.g. a missing path) has an
+            # empty operationBackup, so only skip operations without that key.
+            if (
+                plan_id not in seen_plans
+                and op_backup is not None
+                and status in STATUS_MAP
+            ):
                 seen_plans.add(plan_id)
                 plan_data.last_status = STATUS_MAP[status]
 
